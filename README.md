@@ -12,7 +12,7 @@ Industrial Homelab & Self-Hosted Cloud Operating Suite • v1.0.0
 
 [![Version](https://img.shields.io/badge/version-v1.0.0-0082c9.svg?style=flat-square)](https://github.com/Xivizley/xivizley-suite)
 [![Docker](https://img.shields.io/badge/docker-engine_native-2496ed.svg?style=flat-square&logo=docker&logoColor=white)](https://www.docker.com/)
-[![Apps](https://img.shields.io/badge/catalog-115+_docker_apps-10b981.svg?style=flat-square)](https://suite.xivizley.com.tr/store)
+[![Apps](https://img.shields.io/badge/catalog-134+_docker_apps-10b981.svg?style=flat-square)](https://suite.xivizley.com.tr/store)
 [![Design](https://img.shields.io/badge/standards-DIN_40719_Spec-8b5cf6.svg?style=flat-square)](https://xivizley.com.tr)
 [![Platform](https://img.shields.io/badge/platform-Linux_x86__64_/_ARM64-slate.svg?style=flat-square)](https://xivizley.com.tr)
 
@@ -42,7 +42,7 @@ npx xivizley suite
 
 ## 🌟 Öne Çıkan Özellikler (v1.0)
 
-### 🏬 1. 115+ Küratörlü Docker Uygulama Mağazası (`/store`)
+### 🏬 1. 134+ Küratörlü Docker Uygulama Mağazası (`/store`)
 
 - Medya (Jellyfin, Plex, Navidrome, Kavita), depolama (Nextcloud, Filebrowser, MinIO), şifre kasası (Vaultwarden), ağ araçları (AdGuard Home, Nginx Proxy Manager, Cloudflare Tunnel), veritabanları ve geliştirici araçları tek tıkla kurulabilir.
 - Her uygulama için otomatik izole depolama: `/opt/xivizley-apps/<app-id>/`.
@@ -123,7 +123,7 @@ xivizley-suite/
 Dış geliştiriciler ve homelab topluluğu için hazırlanmış resmi kılavuzlar:
 
 - 🏛️ [**Sistem Mimarisi Kılavuzu**](docs/architecture.md): Fastify mikroservisleri, Next.js 15, RS256 JWT SSO ve Docker Socket yönetimi.
-- 🏬 [**115-Uygulama Mağaza Kataloğu**](docs/app-store-catalog.md): 10 kategoride port, Docker imaj ve minimum RAM gereksinimleri.
+- 🏬 [**134-Uygulama Mağaza Kataloğu**](docs/app-store-catalog.md): 10 kategoride port, Docker imaj ve minimum RAM gereksinimleri.
 - 💾 [**Yedekleme ve Felaket Kurtarma**](docs/backup-and-disaster-recovery.md): Sıcak PostgreSQL yedekleme boru hattı ve kurtarma runbook'u.
 - ⌨️ [**XIVIZLEY CLI Kılavuzu**](docs/cli-guide.md): `npx xivizley` interaktif TUI ve terminal komut referansı.
 - 🇧🇷 [**Guia de Implantação (Português do Brasil)**](docs/pt-br-guide.md): Brezilya homelab ve VDS topluluğu için yerel kurulum kılavuzu.
@@ -141,6 +141,6 @@ Dış geliştiriciler ve homelab topluluğu için hazırlanmış resmi kılavuzl
 
 ## 👨‍💻 Mimar & Geliştirici
 
-- **Kurucu & Geliştirici:** Alperen Celal (14, Bursa)
+- **Kurucu & Geliştirici:** Alperen Celal Hoşça — Lise 9. Sınıf Öğrencisi, Bursa (TÜBİTAK 2204-A Araştırma Projesi)
 - **Lisans:** MIT — Tamamen Açık Kaynaklı ve Bağımsız.
 - **Katkı:** PR'lar, port düzeltmeleri ve Docker şablon önerileri memnuniyetle karşılanır.
