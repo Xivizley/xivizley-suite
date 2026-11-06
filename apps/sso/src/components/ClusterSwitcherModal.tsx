@@ -218,7 +218,7 @@ export function ClusterSwitcherModal() {
 
         {/* Footer */}
         <div className="px-6 py-3 border-t border-[#2d3748] bg-[#141a22] flex items-center justify-between text-[11px] text-slate-400 font-mono">
-          <span>DIN 40719 CLUSTER ORCHESTRATION</span>
+          <span>DIN EN 61082-1 CLUSTER ORCHESTRATION</span>
           <span>Bursa PenDC Tier-3 Backbone</span>
         </div>
       </div>

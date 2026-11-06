@@ -372,7 +372,7 @@ export function WebTerminalClient() {
         <span className="flex items-center gap-1.5">
           <Info className="w-3.5 h-3.5 text-slate-500" />
           <span>
-            WebSocket Çift Yönlü İletişim • DIN 40719 Terminal Protokolü
+            WebSocket Çift Yönlü İletişim • DIN EN 61082-1 Terminal Protokolü
           </span>
         </span>
         <span>XIVIZLEY Sovereign Cloud v1.0</span>

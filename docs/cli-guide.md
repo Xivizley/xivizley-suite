@@ -111,7 +111,7 @@ npx xivizley apps --category ai
 
 ### `xivizley templates`
 
-DIN 40719 standartlarındaki 31 hazır yığını inceler ve dağıtır.
+DIN EN 61082-1 standartlarındaki 33 hazır yığını inceler ve dağıtır.
 
 ```bash
 # Şablon listesi

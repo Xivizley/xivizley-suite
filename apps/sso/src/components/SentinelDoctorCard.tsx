@@ -167,7 +167,7 @@ export function SentinelDoctorCard() {
           <div className="text-right hidden sm:block font-mono text-[11px] text-slate-400">
             <span>{report?.healthyContainers || 0} Aktif Konteyner</span>
             <span className="block text-emerald-400 font-semibold">
-              [✓ DIN 40719 ONAYLI]
+              [✓ DIN EN 61082-1 ONAYLI]
             </span>
           </div>
         </div>
