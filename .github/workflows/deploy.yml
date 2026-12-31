@@ -83,7 +83,18 @@ jobs:
           script_stop: true
           script: |
             set -e
-            cd /opt/xivizley-suite
+            REPO_DIR=/opt/xivizley-suite
+            if [ ! -d "$REPO_DIR/.git" ]; then
+              COMPOSE_DIR="$(docker inspect --format '{{ index .Config.Labels "com.docker.compose.project.working_dir" }}' xivizley-hub)"
+              test -n "$COMPOSE_DIR" && test -d "$COMPOSE_DIR"
+              REPO_DIR="$(git -C "$COMPOSE_DIR" rev-parse --show-toplevel)"
+            fi
+            cd "$REPO_DIR"
+            case "$(git remote get-url origin)" in
+              https://github.com/Xivizley/xivizley-suite | https://github.com/Xivizley/xivizley-suite.git | git@github.com:Xivizley/xivizley-suite.git) ;;
+              *) echo "Suite repository origin could not be verified" >&2; exit 1 ;;
+            esac
+            test -s deploy/.env || { echo "Existing Suite configuration is missing" >&2; exit 1; }
             TARGET_BRANCH="${{ github.ref_name }}"
             git fetch origin --quiet
             git checkout "$TARGET_BRANCH"
