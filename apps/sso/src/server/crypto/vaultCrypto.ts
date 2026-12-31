@@ -183,9 +183,11 @@ export function generateTotp(secret: string, period = 30): TotpResult {
 
 // ─── 3. Zero-Knowledge AES-256-GCM Şifreleme ────────────────
 
-const DEFAULT_SECRET_KEY =
-  process.env.VAULT_MASTER_KEY ||
-  "xivizley_vault_zero_knowledge_super_secret_2026";
+function vaultKey(): string {
+  const key = process.env.VAULT_MASTER_KEY;
+  if (!key) throw new Error("VAULT_MASTER_KEY is required");
+  return key;
+}
 
 export interface EncryptedPayload {
   ciphertext: string;
@@ -195,7 +197,7 @@ export interface EncryptedPayload {
 
 export function encryptVaultData(
   text: string,
-  secretKey = DEFAULT_SECRET_KEY,
+  secretKey = vaultKey(),
 ): EncryptedPayload {
   const iv = crypto.randomBytes(12);
   const key = crypto.createHash("sha256").update(secretKey).digest();
@@ -214,7 +216,7 @@ export function encryptVaultData(
 
 export function decryptVaultData(
   payload: EncryptedPayload,
-  secretKey = DEFAULT_SECRET_KEY,
+  secretKey = vaultKey(),
 ): string {
   try {
     const iv = Buffer.from(payload.iv, "hex");

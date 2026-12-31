@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+umask 077
 
 # ============================================================================
 # XIVIZLEY Suite v1.0 — Endüstriyel Açık Kaynak Kurulum Motoru
@@ -40,7 +41,7 @@ if ! command -v docker &>/dev/null; then
   exit 1
 fi
 
-if ! docker compose version &>/dev/null && ! command -v docker-compose &>/dev/null; then
+if ! docker compose version &>/dev/null; then
   echo -e "${RED}[!] Docker Compose bulunamadı. Lütfen Docker Compose eklentisini kurun.${NC}"
   exit 1
 fi
@@ -64,7 +65,7 @@ else
   if [ -t 0 ]; then
     read -rp "🌐 Alan Adınız (Domain) [örn: panel.alanadiniz.com veya yerel IP için :80] [:80]: " USER_DOMAIN
     read -rp "📧 SSL Bildirim E-postası (Let's Encrypt) [admin@example.com]: " USER_EMAIL
-  elif [ -r /dev/tty ]; then
+  elif ( : </dev/tty ) 2>/dev/null; then
     read -rp "🌐 Alan Adınız (Domain) [örn: panel.alanadiniz.com veya yerel IP için :80] [:80]: " USER_DOMAIN </dev/tty
     read -rp "📧 SSL Bildirim E-postası (Let's Encrypt) [admin@example.com]: " USER_EMAIL </dev/tty
   else
@@ -81,18 +82,20 @@ else
   VAULT_KEY="$(openssl rand -hex 32)"
 
   TMP_KEY="$(mktemp)"
+  TMP_ENV="$(mktemp "${DEPLOY_DIR}/.env.XXXXXX")"
+  trap 'rm -f -- "$TMP_KEY" "$TMP_ENV"' EXIT
   openssl genpkey -algorithm RSA -out "${TMP_KEY}" -pkeyopt rsa_keygen_bits:2048 2>/dev/null
   JWT_PRIV="$(awk '{printf "%s\\n", $0}' "${TMP_KEY}")"
   JWT_PUB="$(openssl rsa -pubout -in "${TMP_KEY}" 2>/dev/null | awk '{printf "%s\\n", $0}')"
   rm -f "${TMP_KEY}"
 
-  cat > "${ENV_FILE}" <<EOF
+  cat > "${TMP_ENV}" <<EOF
 # XIVIZLEY Suite v1.0 Configuration
 DOMAIN=${USER_DOMAIN}
 ACME_EMAIL=${USER_EMAIL}
 COOKIE_DOMAIN=
 POSTGRES_USER=xivizley
-POSTGRES_DB=xivizley
+POSTGRES_DB=xivizley_suite
 POSTGRES_PASSWORD=${PG_PASS}
 COOKIE_SECRET=${COOKIE_SEC}
 VAULT_MASTER_KEY=${VAULT_KEY}
@@ -101,6 +104,9 @@ JWT_PUBLIC_KEY="${JWT_PUB}"
 TELEGRAM_BOT_TOKEN=
 TELEGRAM_CHAT_ID=
 EOF
+  ln -- "${TMP_ENV}" "${ENV_FILE}"
+  rm -f -- "${TMP_ENV}"
+  trap - EXIT
   echo -e "${GREEN}  ✓ ${ENV_FILE} başarıyla oluşturuldu.${NC}"
 fi
 
@@ -116,7 +122,8 @@ fi
 # 5. Konteynerleri Başlatma
 echo -e "\n${CYAN}[4/5] Konteynerler ayağa kaldırılıyor (Nextcloud Hub, Caddy TLS, PostgreSQL)...${NC}"
 cd "${DEPLOY_DIR}"
-docker compose up -d --build
+docker compose config --quiet
+docker compose up -d --build --wait
 
 # 6. Sonuç ve CLI Köprüsü
 DOMAIN_VAL="$(grep '^DOMAIN=' "${ENV_FILE}" | cut -d= -f2- | tr -d '"')"

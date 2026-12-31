@@ -249,15 +249,7 @@ export async function getContainersHealth(): Promise<ContainerStatus[]> {
       }
     }
   } catch {
-    // In local dev or environments without Docker daemon socket
-    for (const cName of MONITORED_CONTAINERS) {
-      results.push({
-        name: cName,
-        status: "running",
-        uptime: "Up (Dev Emulation)",
-        isHealthy: true,
-      });
-    }
+    return [];
   }
 
   return results;

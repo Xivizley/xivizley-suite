@@ -13,7 +13,7 @@ Industrial Homelab & Self-Hosted Cloud Operating Suite • v1.0.0
 [![Version](https://img.shields.io/badge/version-v1.0.0-0082c9.svg?style=flat-square)](https://github.com/Xivizley/xivizley-suite)
 [![Docker](https://img.shields.io/badge/docker-engine_native-2496ed.svg?style=flat-square&logo=docker&logoColor=white)](https://www.docker.com/)
 [![Apps](https://img.shields.io/badge/catalog-115_docker_apps-10b981.svg?style=flat-square)](https://suite.xivizley.com.tr/store)
-[![Design](https://img.shields.io/badge/standards-DIN_40719_Spec-8b5cf6.svg?style=flat-square)](https://xivizley.com.tr)
+[![Design](https://img.shields.io/badge/standards-DIN_EN_61082--1-8b5cf6.svg?style=flat-square)](https://xivizley.com.tr)
 [![Platform](https://img.shields.io/badge/platform-Linux_x86__64_/_ARM64-slate.svg?style=flat-square)](https://xivizley.com.tr)
 
 **XIVIZLEY Suite**, VDS, kiralık sunucu ve yerel homelab ortamları için geliştirilmiş açık kaynaklı, birleşik bir bulut ve konteyner orkestrasyon merkezidir.
@@ -28,7 +28,7 @@ Sunucunuzda (Ubuntu/Debian/AlmaLinux/Arch) tek komutla tüm ekosistemi ayağa ka
 
 ```bash
 # 1-Tıkla Otomatik Kurulum
-curl -sSL https://xivizley.com.tr/durum | bash
+curl -sSL https://xivizley.com.tr/suite/install | bash
 ```
 
 veya interaktif CLI motoru ile:
@@ -39,6 +39,10 @@ npx xivizley suite
 ```
 
 ---
+
+Yeni kurulumda sihirbaz anahtarları `deploy/.env` içinde üretir. Güncellemede mevcut dosyayı ve veritabanı parolasını koruyun. Eski bir manuel kurulum örtük varsayılanları kullandıysa geçişten önce mevcut değerleri güvenli biçimde bu dosyaya taşıyın. Kasa anahtarını doğrudan değiştirmek eski kayıtlara erişimi keser.
+
+FiveM için kendi Cfx.re lisansınızı `deploy/.env` dosyasında `FIVEM_LICENSE_KEY` olarak tanımlayın. Ardından `deploy` dizininde `docker compose -f docker-compose.yml -f fivem.yml up -d fivem-server` çalıştırın. Bu işlem önceki demo konteynerini gerçek sunucuyla değiştirir ve aynı yapılandırma birimini kullanır.
 
 ## 🌟 Öne Çıkan Özellikler (v1.0)
 

@@ -1,0 +1,14 @@
+services:
+  fivem-server:
+    image: spritsail/fivem:latest
+    container_name: fivem-server
+    restart: unless-stopped
+    stdin_open: true
+    tty: true
+    environment:
+      LICENSE_KEY: ${FIVEM_LICENSE_KEY:?Set your Cfx.re license key in deploy/.env}
+    volumes:
+      - xivizley-fivem-data:/config
+    ports:
+      - "30120:30120/tcp"
+      - "30120:30120/udp"

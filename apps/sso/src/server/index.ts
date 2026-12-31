@@ -238,6 +238,8 @@ async function isAuthenticatedRequest(
 }
 
 async function bootstrap() {
+  const cookieSecret = process.env.COOKIE_SECRET;
+  if (!cookieSecret) throw new Error("COOKIE_SECRET is required");
   // 1. Resource Governor başlat
   const governor = new ResourceGovernor();
   governor.start();
@@ -287,8 +289,7 @@ async function bootstrap() {
   });
 
   await fastify.register(cookie, {
-    secret:
-      process.env.COOKIE_SECRET || "xivizley_cookie_secret_key_32_chars_min",
+    secret: cookieSecret,
   });
 
   await fastify.register(websocket);

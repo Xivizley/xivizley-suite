@@ -6,13 +6,11 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_USER: xivizley
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-xivizley_dev}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in deploy/.env}
       POSTGRES_DB: xivizley_suite
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./init-schemas.sql:/docker-entrypoint-initdb.d/init-schemas.sql:ro
-    ports:
-      - "5432:5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U xivizley -d xivizley_suite"]
       interval: 10s
@@ -54,15 +52,15 @@ services:
       retries: 10
       start_period: 15s
     environment:
-      DATABASE_URL: postgresql://xivizley:${POSTGRES_PASSWORD:-xivizley_dev}@postgres:5432/xivizley_suite
+      DATABASE_URL: postgresql://xivizley:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in deploy/.env}@postgres:5432/xivizley_suite
       PORT: "3000"
       NODE_ENV: production
       DOMAIN: ${DOMAIN:-suite.xivizley.com.tr}
       COOKIE_DOMAIN: ${COOKIE_DOMAIN:-}
-      COOKIE_SECRET: ${COOKIE_SECRET:-xivizley_cookie_secret_key_32_chars_min}
-      JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY}
-      JWT_PRIVATE_KEY: ${JWT_PRIVATE_KEY}
-      VAULT_MASTER_KEY: ${VAULT_MASTER_KEY:-xivizley_vault_zero_knowledge_super_secret_2026}
+      COOKIE_SECRET: ${COOKIE_SECRET:?Set COOKIE_SECRET in deploy/.env}
+      JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY:?Set JWT_PUBLIC_KEY in deploy/.env}
+      JWT_PRIVATE_KEY: ${JWT_PRIVATE_KEY:?Set JWT_PRIVATE_KEY in deploy/.env}
+      VAULT_MASTER_KEY: ${VAULT_MASTER_KEY:?Set VAULT_MASTER_KEY in deploy/.env}
       TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
       TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
       SMTP_HOST: ${SMTP_HOST:-}
@@ -82,25 +80,6 @@ services:
         condition: service_healthy
     oom_score_adj: -500
 
-  # ─── FiveM Server (Canlı Test & Panel Kontrol Konteyneri) ──
-  fivem-server:
-    image: alpine:latest
-    container_name: fivem-server
-    restart: unless-stopped
-    stdin_open: true
-    tty: true
-    command: >
-      sh -c "echo '[FXServer] Initializing FiveM Artifact v7290...' &&
-             echo '[FXServer] Mounting data and resources...' &&
-             echo '[FXServer] Starting resource qb-core...' &&
-             echo '[FXServer] Starting resource ox_inventory...' &&
-             echo '[FXServer] Server listening on 0.0.0.0:30120' &&
-             tail -f /dev/null"
-    volumes:
-      - xivizley-fivem-data:/config
-    ports:
-      - "30120:30120"
-      - "30120:30120/udp"
 
 volumes:
   postgres_data:

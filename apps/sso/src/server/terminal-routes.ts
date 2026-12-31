@@ -41,37 +41,7 @@ export const terminalRoutes: FastifyPluginAsync = async (fastify) => {
         });
       }
     } catch {
-      // Docker soketine erişilemiyorsa varsayılan simüle/önceden tanımlı servisleri ekle
-      targets.push(
-        {
-          id: "cnt-hub",
-          name: "xivizley-hub (Next.js 15 & Fastify)",
-          image: "xivizley/hub:0.2.0",
-          state: "running",
-          isHost: false,
-        },
-        {
-          id: "cnt-postgres",
-          name: "xivizley-postgres (PostgreSQL 16)",
-          image: "postgres:16-alpine",
-          state: "running",
-          isHost: false,
-        },
-        {
-          id: "cnt-caddy",
-          name: "xivizley-caddy (WAF & TLS Proxy)",
-          image: "caddy:2-alpine",
-          state: "running",
-          isHost: false,
-        },
-        {
-          id: "cnt-game",
-          name: "fivem-server (FXServer)",
-          image: "sprits/fivem:latest",
-          state: "running",
-          isHost: false,
-        },
-      );
+      // Keep the host target when Docker cannot enumerate containers.
     }
 
     return reply.send({ ok: true, data: targets });

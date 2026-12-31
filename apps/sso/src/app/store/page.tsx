@@ -10,8 +10,10 @@ export const metadata = {
 export default async function StorePage({
   searchParams,
 }: {
-  searchParams: Promise<{ id?: string }>;
+  searchParams: Promise<{ id?: string; services?: string | string[] }>;
 }) {
   const params = await searchParams;
-  return <StoreClient initialAppId={params?.id} />;
+  const selection = typeof params.services === "string" ? params.services : "";
+  const services = Array.from(new Set(selection.split(",").filter(id => /^[a-z0-9][a-z0-9-]{0,79}$/.test(id))));
+  return <StoreClient initialAppId={params?.id} architectServices={services} />;
 }

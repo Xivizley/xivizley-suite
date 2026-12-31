@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "description": "XIVIZLEY Native Suite — 12-app monorepo",
   "author": "Alperen <alperencelal16@gmail.com>",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "packageManager": "pnpm@9.15.0",
   "engines": {
     "node": ">=22.0.0",

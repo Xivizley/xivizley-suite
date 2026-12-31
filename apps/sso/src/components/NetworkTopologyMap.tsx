@@ -82,11 +82,11 @@ export function NetworkTopologyMap() {
   const getContainerState = (
     containerName: string,
   ): "running" | "warning" | "stopped" => {
-    if (!sentinel?.containers) return "running";
+    if (!sentinel?.containers?.length) return "warning";
     const found = sentinel.containers.find(
       (c) => c.name === containerName || c.name.includes(containerName),
     );
-    if (!found) return "running";
+    if (!found) return "stopped";
     if (found.status === "running") return "running";
     if (found.status === "restarting" || found.status === "paused")
       return "warning";
@@ -180,7 +180,7 @@ export function NetworkTopologyMap() {
       category: "game",
       ports: ["30120:30120/tcp", "30120:30120/udp"],
       internalIp: "172.20.0.20",
-      image: "sprits/fivem:latest",
+      image: "spritsail/fivem:latest",
       status: getContainerState("fivem-server"),
       cpuUsage: 24,
       ramUsage: 68,

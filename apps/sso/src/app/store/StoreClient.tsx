@@ -60,7 +60,9 @@ export interface StoreCategory {
 
 export function StoreClient({
   initialAppId,
+  architectServices,
 }: {
+  architectServices: string[];
   initialAppId?: string | undefined;
 }) {
   const [apps, setApps] = useState<StoreApp[]>([]);
@@ -236,6 +238,7 @@ export function StoreClient({
   // Filtrelenmiş uygulamalar
   const filteredApps = useMemo(() => {
     return apps.filter((app) => {
+      if (architectServices.length && !architectServices.includes(app.id)) return false;
       if (activeCategory !== "all" && app.category !== activeCategory)
         return false;
       if (filterInstalled && !app.isInstalled) return false;
@@ -250,7 +253,7 @@ export function StoreClient({
       }
       return true;
     });
-  }, [apps, activeCategory, filterInstalled, searchQuery]);
+  }, [apps, activeCategory, filterInstalled, searchQuery, architectServices]);
 
   return (
     <div className="min-h-screen bg-[#181e24] text-slate-100 flex flex-col font-sans">
@@ -259,6 +262,16 @@ export function StoreClient({
 
       {/* ─── Store Main Layout ────────────────────────────────── */}
       <main className="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-8 space-y-6">
+        {architectServices.length > 0 && (
+          <section className="rounded-xl border border-slate-700 p-4">
+            <h1 className="font-semibold">Architect servis seçimi</h1>
+            <p className="text-sm">Kurmak istediğiniz uygulamayı seçip ayarlarını inceleyin.</p>
+            {!isLoading && apps.length > 0 && architectServices.some(id => !apps.some(app => app.id === id)) && (
+              <p className="text-sm text-amber-300">Katalogda bulunmayanlar: {architectServices.filter(id => !apps.some(app => app.id === id)).join(", ")}</p>
+            )}
+            <a href="/store" className="text-sky-400">Tüm mağazayı göster</a>
+          </section>
+        )}
         {/* Hero Banner */}
         <div className="rounded-xl border border-[#2d3748] bg-[#222933] p-6 sm:p-8 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-1.5 max-w-2xl">
