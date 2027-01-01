@@ -19,10 +19,10 @@ fi
 echo "→ GHCR pre-built imajı çekiliyor: ghcr.io/xivizley/xivizley-suite-hub:latest..."
 if docker compose pull hub; then
   echo "✓ GHCR imajı başarıyla indirildi. Servis başlatılıyor..."
-  docker compose up -d --wait hub
+  docker compose up -d --no-deps --wait hub
 else
   echo "⚠️ GHCR pull başarısız oldu, yerel build fallback devreye giriyor..."
-  docker compose up -d --build --wait hub
+  docker compose up -d --no-deps --build --wait hub
 fi
 
 # 3. Uçtan Uca Sağlık Doğrulaması (Caddy TLS arkasından)
@@ -42,7 +42,7 @@ if [ "$HEALTHY" -ne 1 ]; then
   echo "🚨 SAĞLIK KONTROLÜ BAŞARISIZ! Acil Rollback yapılıyor..."
   if docker image inspect xivizley-hub-prev:rollback >/dev/null 2>&1; then
     echo "Önceki yedeklenen imaja dönülüyor: xivizley-hub-prev:rollback"
-    HUB_IMAGE=xivizley-hub-prev:rollback docker compose up -d --force-recreate hub
+    HUB_IMAGE=xivizley-hub-prev:rollback docker compose up -d --no-deps --force-recreate hub
     echo "⚠️ Rollback başarılı. Canlı servis korundu."
   fi
   exit 1

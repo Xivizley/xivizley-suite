@@ -80,7 +80,6 @@ jobs:
           username: ${{ secrets.VDS_USER }}
           key: ${{ secrets.VDS_SSH_KEY }}
           command_timeout: 15m
-          script_stop: true
           script: |
             set -e
             REPO_DIR=/opt/xivizley-suite
