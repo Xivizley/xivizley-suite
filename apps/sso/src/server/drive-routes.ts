@@ -269,55 +269,70 @@ export const driveRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.post("/api/upload", async (request, reply) => {
     const userId = resolveUserId(request);
 
+    let targetFilePath: string | undefined;
+    let insertAttempted = false;
     try {
       const data = await request.file();
 
       if (!data) {
-        return reply
-          .status(400)
-          .send({ ok: false, message: "Yüklenecek dosya bulunamadı." });
+        return reply.status(400).send({ ok: false, message: "Yüklenecek dosya bulunamadı." });
       }
 
-      const folderId = (data.fields?.folder_id as any)?.value || null;
+      const folderField = data.fields?.folder_id;
+      const folderId = folderField && "value" in folderField ? String(folderField.value || "") || null : null;
+      const uploadField = data.fields?.upload_id;
+      const uploadId = uploadField && "value" in uploadField ? String(uploadField.value) : undefined;
+      if (uploadField && (!uploadId || !/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(uploadId))) {
+        data.file.resume();
+        return reply.status(400).send({ ok: false, message: "Yükleme kimliği geçersiz." });
+      }
+
       const originalName = data.filename;
-      const mimeType = data.mimetype;
-
-      // Kullanıcıya özel disk alt dizini
       const userStorageDir = path.join(UPLOAD_DIR, userId);
-      if (!fs.existsSync(userStorageDir)) {
-        fs.mkdirSync(userStorageDir, { recursive: true });
+      await fs.promises.mkdir(userStorageDir, { recursive: true });
+      // Each attempt writes its own file. Only the winning database insert keeps it.
+      targetFilePath = path.join(userStorageDir, `${crypto.randomUUID()}-${path.basename(originalName)}`);
+      await pipeline(data.file, fs.createWriteStream(targetFilePath));
+      if (data.file.truncated) {
+        await fs.promises.rm(targetFilePath, { force: true });
+        return reply.status(413).send({ ok: false, message: "Dosya 5 GB sınırını aşıyor." });
       }
 
-      const uniqueId = crypto.randomUUID();
-      const diskFileName = `${uniqueId}-${path.basename(originalName)}`;
-      const targetFilePath = path.join(userStorageDir, diskFileName);
+      const { size } = await fs.promises.stat(targetFilePath);
+      insertAttempted = true;
+      const [savedFile] = await db.insert(files).values({
+        ...(uploadId && { id: uploadId }),
+        userId,
+        folderId,
+        name: originalName,
+        originalName,
+        mimeType: data.mimetype,
+        sizeBytes: size,
+        storagePath: targetFilePath,
+      }).onConflictDoNothing({ target: files.id }).returning();
 
-      // Fastify stream ile diske yaz
-      const writeStream = fs.createWriteStream(targetFilePath);
-      await pipeline(data.file, writeStream);
+      if (savedFile) return reply.send({ ok: true, data: savedFile });
 
-      const stats = fs.statSync(targetFilePath);
-
-      // Veritabanına kaydet
-      const [savedFile] = await db
-        .insert(files)
-        .values({
-          userId,
-          folderId: folderId || null,
-          name: originalName,
-          originalName,
-          mimeType,
-          sizeBytes: stats.size,
-          storagePath: targetFilePath,
-        })
-        .returning();
-
-      return reply.send({ ok: true, data: savedFile });
-    } catch (err: any) {
-      fastify.log.error(err);
-      return reply
-        .status(500)
-        .send({ ok: false, message: err?.message || "Dosya yüklenemedi." });
+      await fs.promises.rm(targetFilePath, { force: true });
+      if (uploadId) {
+        const [previous] = await db.select().from(files)
+          .where(and(eq(files.id, uploadId), eq(files.userId, userId))).limit(1);
+        if (previous && !previous.isTrashed && previous.folderId === folderId &&
+            previous.originalName === originalName && previous.sizeBytes === size) {
+          return reply.send({ ok: true, data: previous });
+        }
+      }
+      return reply.status(409).send({ ok: false, message: "Bu yükleme kimliği başka bir dosya için kullanılmış." });
+    } catch (error) {
+      // A database error can arrive after commit. Keep the file if the insert outcome is unknown.
+      if (targetFilePath && !insertAttempted) {
+        await fs.promises.rm(targetFilePath, { force: true }).catch((cleanupError) => fastify.log.error(cleanupError));
+      }
+      if (error instanceof fastify.multipartErrors.RequestFileTooLargeError) {
+        return reply.status(413).send({ ok: false, message: "Dosya 5 GB sınırını aşıyor." });
+      }
+      fastify.log.error(error);
+      return reply.status(500).send({ ok: false, message: "Dosya yüklenemedi." });
     }
   });
 

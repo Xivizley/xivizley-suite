@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef, useMemo } from "react";
+import { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import {
   Button,
   Input,
@@ -9,6 +9,7 @@ import {
   Spinner,
   useToast,
 } from "@xivizley/aurora-ui";
+import { DriveUploads, uploadDriveFile, type DriveUpload } from "@/components/DriveUploads";
 import { DriveQuickLookModal } from "@/components/DriveQuickLookModal";
 
 interface DriveFolder {
@@ -35,6 +36,8 @@ interface BreadcrumbItem {
   name: string;
 }
 
+type UploadJob = { id: string; file: File; folderId: string | null };
+
 export default function DrivePage() {
   const toast = useToast();
   const [folders, setFolders] = useState<DriveFolder[]>([]);
@@ -44,7 +47,12 @@ export default function DrivePage() {
     null,
   );
   const [folderPath, setFolderPath] = useState<BreadcrumbItem[]>([]);
-  const [isUploading, setIsUploading] = useState(false);
+  const [uploads, setUploads] = useState<DriveUpload[]>([]);
+  const [uploadRevision, setUploadRevision] = useState(0);
+  const uploadQueue = useRef<UploadJob[]>([]);
+  const failedUploads = useRef<UploadJob[]>([]);
+  const processingUploads = useRef(false);
+  const filesRequest = useRef(0);
   const [isCreateFolderOpen, setIsCreateFolderOpen] = useState(false);
   const [newFolderName, setNewFolderName] = useState("");
   const [selectedFileForOffice, setSelectedFileForOffice] =
@@ -88,10 +96,11 @@ export default function DrivePage() {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   // Dosya ve klasörleri API'den yükle (activeNav ve currentFolderId'ye göre)
-  const fetchItems = async (
+  const fetchItems = useCallback(async (
     folderId: string | null = currentFolderId,
     nav: string = activeNav,
   ) => {
+    const requestNumber = ++filesRequest.current;
     try {
       const params = new URLSearchParams();
       if (folderId && nav === "all") {
@@ -101,6 +110,7 @@ export default function DrivePage() {
 
       const res = await fetch(`/api/files?${params.toString()}`);
       const json = await res.json();
+      if (requestNumber !== filesRequest.current) return;
       if (json.ok) {
         setFolders(json.data.folders || []);
         setFiles(json.data.files || []);
@@ -113,11 +123,11 @@ export default function DrivePage() {
     } catch (err) {
       console.error("fetchItems hatası:", err);
     }
-  };
+  }, [currentFolderId, activeNav]);
 
   useEffect(() => {
-    fetchItems(currentFolderId, activeNav);
-  }, [currentFolderId, activeNav]);
+    void fetchItems();
+  }, [fetchItems, uploadRevision]);
 
   // Tarayıcının masaüstünden sürüklenen dosyayı pencereye bırakınca doğrudan açmasını engelle
   useEffect(() => {
@@ -148,73 +158,62 @@ export default function DrivePage() {
     return () => window.removeEventListener("keydown", handleSpaceQuickLook);
   }, [selectedItem]);
 
-  // Çoklu Dosya Yükleme Pipeline'ı (Fastify Stream)
-  const uploadFiles = async (fileList: File[]) => {
-    if (!fileList || fileList.length === 0) return;
-    setIsUploading(true);
-    const total = fileList.length;
+  const processUploads = async () => {
+    if (processingUploads.current) return;
+    processingUploads.current = true;
 
-    toast.info(
-      total === 1
-        ? `"${fileList[0]!.name}" yükleniyor...`
-        : `${total} dosya sırayla yükleniyor...`,
-      { title: "Yükleme Başlatıldı", duration: 3000 },
-    );
+    const updateUpload = (id: string, patch: Partial<DriveUpload>) => {
+      setUploads((previous) => previous.map((upload) => upload.id === id ? { ...upload, ...patch } : upload));
+    };
 
-    let successCount = 0;
-    let failCount = 0;
-
-    for (let i = 0; i < total; i++) {
-      const file = fileList[i]!;
-      const formData = new FormData();
-      if (currentFolderId && activeNav === "all") {
-        formData.append("folder_id", currentFolderId);
-      }
-      formData.append("file", file);
-
-      try {
-        const res = await fetch("/api/upload", {
-          method: "POST",
-          body: formData,
-        });
-        const json = await res.json();
-        if (json.ok) {
-          successCount++;
-        } else {
-          failCount++;
-          toast.error(json.message || `"${file.name}" yüklenemedi.`, {
-            title: "Yükleme Hatası",
+    try {
+      while (uploadQueue.current.length > 0) {
+        const job = uploadQueue.current.shift()!;
+        updateUpload(job.id, { status: "uploading", progress: null });
+        try {
+          await uploadDriveFile(job.id, job.file, job.folderId,
+            (progress) => updateUpload(job.id, { progress }));
+          updateUpload(job.id, { status: "done", progress: 100 });
+          setUploadRevision((revision) => revision + 1);
+        } catch (error) {
+          failedUploads.current.push(job);
+          updateUpload(job.id, {
+            status: "failed",
+            error: error instanceof Error ? error.message : "Dosya yüklenemedi.",
           });
         }
-      } catch (err: any) {
-        failCount++;
-        toast.error(
-          `"${file.name}" yüklenirken hata oluştu: ${err?.message || "Bağlantı hatası"}`,
-          {
-            title: "Ağ Hatası",
-          },
-        );
       }
-    }
-
-    setIsUploading(false);
-    if (fileInputRef.current) fileInputRef.current.value = "";
-    await fetchItems(currentFolderId, activeNav);
-
-    if (successCount > 0) {
-      toast.success(
-        total === 1
-          ? `"${fileList[0]!.name}" başarıyla yüklendi.`
-          : `${successCount} dosya başarıyla yüklendi.${failCount > 0 ? ` (${failCount} başarısız)` : ""}`,
-        { title: "İşlem Tamamlandı" },
-      );
+    } finally {
+      processingUploads.current = false;
     }
   };
 
-  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const selectedFiles = e.target.files;
-    if (!selectedFiles || selectedFiles.length === 0) return;
-    await uploadFiles(Array.from(selectedFiles));
+  const uploadFiles = (fileList: File[]) => {
+    if (fileList.length === 0) return;
+    const folderId = activeNav === "all" ? currentFolderId : null;
+    const folderName = folderId ? currentFolderName ?? "Klasör" : "Tüm Dosyalar";
+    const jobs = fileList.map((file) => ({ id: crypto.randomUUID(), file, folderId }));
+    setUploads((previous) => [...previous, ...jobs.map((job): DriveUpload => ({
+      id: job.id, name: job.file.name, folderName, status: "queued", progress: null,
+    }))]);
+    uploadQueue.current.push(...jobs);
+    void processUploads();
+  };
+
+  const retryFailedUploads = () => {
+    const jobs = failedUploads.current.splice(0);
+    const ids = new Set(jobs.map(({ id }) => id));
+    setUploads((previous) => previous.map((upload) => ids.has(upload.id)
+      ? { ...upload, status: "queued", progress: null }
+      : upload));
+    uploadQueue.current.push(...jobs);
+    void processUploads();
+  };
+
+  const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const selected = Array.from(event.currentTarget.files ?? []);
+    event.currentTarget.value = "";
+    uploadFiles(selected);
   };
 
   // Drag and Drop Olay Yöneticileri
@@ -243,14 +242,14 @@ export default function DrivePage() {
     }
   };
 
-  const handleDrop = async (e: React.DragEvent) => {
+  const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
     e.stopPropagation();
     setIsDraggingOver(false);
     dragCounter.current = 0;
 
     if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-      await uploadFiles(Array.from(e.dataTransfer.files));
+      uploadFiles(Array.from(e.dataTransfer.files));
     }
   };
 
@@ -573,7 +572,6 @@ export default function DrivePage() {
             <Button
               variant="primary"
               size="sm"
-              isLoading={isUploading}
               onClick={() => fileInputRef.current?.click()}
               className="h-7 text-xs bg-white text-[#0082c9] hover:bg-white/90 font-semibold shadow-sm"
               leftIcon={
@@ -587,7 +585,7 @@ export default function DrivePage() {
                 </svg>
               }
             >
-              {isUploading ? "Yükleniyor..." : "Yükle"}
+              Dosya yükle
             </Button>
           </div>
         }
@@ -921,6 +919,11 @@ export default function DrivePage() {
 
             {/* Görünüm Değiştirici & Yeni Klasör Butonu */}
             <div className="flex items-center gap-2">
+              <button type="button" onClick={() => fileInputRef.current?.click()}
+                aria-label="Dosya yükle"
+                className="min-h-11 shrink-0 rounded-lg px-2 text-xs font-semibold text-sky-300 hover:bg-white/10 sm:hidden">
+                Yükle
+              </button>
               <div className="flex items-center bg-[#181e24] rounded-lg border border-[#2d3748] p-0.5">
                 <button
                   onClick={() => setViewMode("list")}
@@ -1042,6 +1045,8 @@ export default function DrivePage() {
 
           {/* Dosya / Klasör İçeriği */}
           <div className="flex-1 overflow-y-auto p-4 sm:p-6">
+            <DriveUploads uploads={uploads} onRetry={retryFailedUploads}
+              onClear={() => setUploads((previous) => previous.filter(({ status }) => status !== "done"))} />
             {filteredFolders.length === 0 && filteredFiles.length === 0 ? (
               <div className="h-72 flex flex-col items-center justify-center text-center p-8 rounded-2xl border-2 border-dashed border-[#2d3748] bg-[#222933]/30 transition-colors">
                 <div className="w-16 h-16 rounded-2xl bg-[#181e24] border border-[#2d3748] flex items-center justify-center text-slate-400 mb-4 shadow-sm">
