@@ -224,8 +224,9 @@ export function MCServerHero() {
                 </span>
 
                 <span className="text-[10px] font-mono px-2 py-0.5 rounded-md bg-[#162232] text-emerald-400 border border-emerald-500/20 font-bold">
-                  {currentEngine?.name.split(" ")[0]} v
-                  {config.version || "LATEST"}
+                  {activeGameId === "fivem"
+                    ? "Vanilla FiveM"
+                    : `${currentEngine?.name.split(" ")[0]} v${config.version || "LATEST"}`}
                 </span>
               </div>
 
