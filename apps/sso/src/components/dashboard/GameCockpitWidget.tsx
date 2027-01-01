@@ -31,12 +31,10 @@ interface GameStatus {
 
 export function GameCockpitWidget() {
   const [status, setStatus] = useState<GameStatus | null>(null);
-  const [selectedGame, setSelectedGame] = useState<"fivem" | "minecraft">(
-    "fivem",
-  );
   const [isLoading, setIsLoading] = useState(true);
 
-  const fetchGameStatus = async (gameId: "fivem" | "minecraft") => {
+  const fetchGameStatus = async () => {
+    const gameId = "minecraft";
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 1500);
 
@@ -58,11 +56,11 @@ export function GameCockpitWidget() {
       // Fallback offline
       setStatus({
         gameId,
-        gameName: gameId === "fivem" ? "FiveM Roleplay" : "Minecraft PaperMC",
+        gameName: "Minecraft PaperMC",
         containerName: `${gameId}-server`,
         status: "offline",
         isOnline: false,
-        port: gameId === "fivem" ? 30120 : 25565,
+        port: 25565,
         players: 0,
         maxPlayers: 32,
         memoryUsedMb: 0,
@@ -73,11 +71,11 @@ export function GameCockpitWidget() {
     } catch {
       setStatus({
         gameId,
-        gameName: gameId === "fivem" ? "FiveM Roleplay" : "Minecraft PaperMC",
+        gameName: "Minecraft PaperMC",
         containerName: `${gameId}-server`,
         status: "offline",
         isOnline: false,
-        port: gameId === "fivem" ? 30120 : 25565,
+        port: 25565,
         players: 0,
         maxPlayers: 32,
         memoryUsedMb: 0,
@@ -92,8 +90,8 @@ export function GameCockpitWidget() {
   };
 
   useEffect(() => {
-    fetchGameStatus(selectedGame);
-  }, [selectedGame]);
+    fetchGameStatus();
+  }, []);
 
   return (
     <div className="rounded-xl border border-[#2d3748] bg-[#222933] p-5 flex flex-col justify-between space-y-4 shadow-sm">
@@ -119,31 +117,6 @@ export function GameCockpitWidget() {
             </div>
           </div>
 
-          {/* Game Switcher Tabs */}
-          <div className="flex items-center gap-1 bg-[#181e24] p-1 rounded-lg border border-[#2d3748]">
-            <button
-              type="button"
-              onClick={() => setSelectedGame("fivem")}
-              className={`px-2 py-0.5 rounded text-[10px] font-medium transition-colors ${
-                selectedGame === "fivem"
-                  ? "bg-[#0082c9] text-white"
-                  : "text-slate-400 hover:text-slate-200"
-              }`}
-            >
-              FiveM
-            </button>
-            <button
-              type="button"
-              onClick={() => setSelectedGame("minecraft")}
-              className={`px-2 py-0.5 rounded text-[10px] font-medium transition-colors ${
-                selectedGame === "minecraft"
-                  ? "bg-[#0082c9] text-white"
-                  : "text-slate-400 hover:text-slate-200"
-              }`}
-            >
-              Minecraft
-            </button>
-          </div>
         </div>
 
         {/* Status Card Body */}
@@ -230,7 +203,7 @@ export function GameCockpitWidget() {
           Docker v26 • RCON
         </span>
         <Link
-          href={`/game?game=${selectedGame}`}
+          href="/game?game=minecraft"
           className="inline-flex items-center gap-1 text-[#0082c9] hover:text-[#38bdf8] font-medium transition-colors"
         >
           <span>Kokpite Git</span>

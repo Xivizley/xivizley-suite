@@ -79,7 +79,9 @@ function GameCockpit() {
 
   useEffect(() => {
     const gameParam = new URLSearchParams(window.location.search).get("game");
-    if (gameParam && Object.hasOwn(GAME_CATALOG, gameParam)) {
+    if (gameParam === "fivem") {
+      setActiveGame("minecraft");
+    } else if (gameParam && Object.hasOwn(GAME_CATALOG, gameParam)) {
       setActiveGame(gameParam as GameId);
     }
   }, [setActiveGame]);

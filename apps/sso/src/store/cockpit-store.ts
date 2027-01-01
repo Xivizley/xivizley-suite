@@ -298,6 +298,11 @@ export const useGameStore = create<GameCockpitStore>()(
     {
       name: "xivizley-cockpit-v2",
       skipHydration: true, // Next.js 15 SSR Hydration Mismatch Koruması (Claude Tavsiyesi)
+      onRehydrateStorage: () => (state) => {
+        if (state?.activeGameId === "fivem") {
+          state.setActiveGame("minecraft");
+        }
+      },
       partialize: (state) => ({
         activeGameId: state.activeGameId,
         configPerGame: state.configPerGame,

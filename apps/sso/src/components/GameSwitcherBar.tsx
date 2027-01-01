@@ -2,7 +2,8 @@
 
 import { useGameStore } from "@/store/cockpit-store";
 import { GAME_LIST } from "@/data/game-catalog";
-import type { GameId } from "@xivizley/types";
+
+const cockpitGames = GAME_LIST.filter((game) => game.id !== "fivem");
 
 export function GameSwitcherBar() {
   const { activeGameId, setActiveGame, activeServer, configPerGame } =
@@ -19,10 +20,10 @@ export function GameSwitcherBar() {
         </div>
 
         <div className="flex items-center gap-2 flex-nowrap">
-          {GAME_LIST.map((game) => {
+          {cockpitGames.map((game) => {
             const isActive = activeGameId === game.id;
             const config =
-              configPerGame[game.id as GameId] || game.defaultConfig;
+              configPerGame[game.id] || game.defaultConfig;
             const isServerRunning =
               activeServer?.gameId === game.id &&
               (activeServer.status === "running" ||
@@ -32,7 +33,7 @@ export function GameSwitcherBar() {
               <button
                 key={game.id}
                 type="button"
-                onClick={() => setActiveGame(game.id as GameId)}
+                onClick={() => setActiveGame(game.id)}
                 className={`relative group flex items-center gap-2.5 px-3 py-1.5 rounded-xl text-xs font-medium transition-all whitespace-nowrap cursor-pointer select-none ${
                   isActive
                     ? "bg-[#1AD76F] text-black shadow-[0_0_15px_rgba(26,215,111,0.3)] font-bold scale-[1.02]"
