@@ -550,7 +550,7 @@ export function MCServerHero() {
               />
             </div>
             <div className="flex items-center justify-between text-[11px] font-mono text-slate-400">
-              <span>{isRunning ? "Port Aktif (25565)" : "Çevrimdışı"}</span>
+              <span>{isRunning ? `Port Aktif (${serverPort})` : "Çevrimdışı"}</span>
               <span className="text-[#1AD76F] font-semibold">
                 DDoS Korumalı
               </span>

@@ -55,6 +55,14 @@ const TABS: TabItem[] = [
 ];
 
 export default function GameCockpitPage() {
+  return (
+    <StoreHydration>
+      <GameCockpit />
+    </StoreHydration>
+  );
+}
+
+function GameCockpit() {
   const [activeTab, setActiveTab] = useState<CockpitTab>("console");
   const {
     activeGameId,
@@ -67,20 +75,16 @@ export default function GameCockpitPage() {
 
   useEffect(() => {
     checkAdminAuth();
-    if (typeof window !== "undefined") {
-      const params = new URLSearchParams(window.location.search);
-      const gameParam = params.get("game");
-      if (gameParam && gameParam in GAME_CATALOG) {
-        setActiveGame(gameParam as GameId);
-      } else if (!activeGameId || activeGameId === "fivem") {
-        // Önceden localStorage'da fivem kalmışsa veya boşsa Minecraft'a geçir
-        setActiveGame("minecraft");
-      }
+  }, [checkAdminAuth]);
+
+  useEffect(() => {
+    const gameParam = new URLSearchParams(window.location.search).get("game");
+    if (gameParam && Object.hasOwn(GAME_CATALOG, gameParam)) {
+      setActiveGame(gameParam as GameId);
     }
-  }, [activeGameId, setActiveGame, checkAdminAuth]);
+  }, [setActiveGame]);
 
   return (
-    <StoreHydration>
       <div className="min-h-screen bg-[#090d14] text-slate-100 flex flex-col selection:bg-[#1AD76F]/30 selection:text-white font-sans">
         {/* ─── Signature Nextcloud Header Bar ─────────────────── */}
         <NextcloudHeader
@@ -116,7 +120,7 @@ export default function GameCockpitPage() {
         <GameSwitcherBar />
 
         {/* ─── mcserverhost Tarzı Server Hero Kartı (IP Kopyalama, Durum ve Donanım) ── */}
-        <MCServerHero />
+        <MCServerHero key={activeGameId} />
 
         {/* ─── mcserverhost Tarzı Alt Sekme Çubuğu ───────────────────── */}
         <nav className="bg-[#0b1018] border-b border-[#1a2536] px-4 sm:px-6 sticky top-0 z-10">
@@ -197,6 +201,5 @@ export default function GameCockpitPage() {
           )}
         </main>
       </div>
-    </StoreHydration>
   );
 }
