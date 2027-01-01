@@ -52,6 +52,7 @@ export default function DrivePage() {
   const uploadQueue = useRef<UploadJob[]>([]);
   const failedUploads = useRef<UploadJob[]>([]);
   const processingUploads = useRef(false);
+  const activeUpload = useRef<{ id: string; cancel: () => void } | null>(null);
   const filesRequest = useRef(0);
   const [isCreateFolderOpen, setIsCreateFolderOpen] = useState(false);
   const [newFolderName, setNewFolderName] = useState("");
@@ -147,7 +148,7 @@ export default function DrivePage() {
     const handleSpaceQuickLook = (e: KeyboardEvent) => {
       if (e.code === "Space" && selectedItem?.type === "file") {
         const activeTag = (document.activeElement?.tagName || "").toLowerCase();
-        if (activeTag === "input" || activeTag === "textarea") return;
+        if (activeTag === "input" || activeTag === "textarea" || activeTag === "button") return;
         e.preventDefault();
         setQuickLookFile((prev) =>
           prev ? null : (selectedItem.data as DriveItemFile),
@@ -158,29 +159,37 @@ export default function DrivePage() {
     return () => window.removeEventListener("keydown", handleSpaceQuickLook);
   }, [selectedItem]);
 
+  const updateUpload = (id: string, patch: Partial<DriveUpload>) => {
+    setUploads((previous) => previous.map((upload) => upload.id === id ? { ...upload, ...patch } : upload));
+  };
+
   const processUploads = async () => {
     if (processingUploads.current) return;
     processingUploads.current = true;
-
-    const updateUpload = (id: string, patch: Partial<DriveUpload>) => {
-      setUploads((previous) => previous.map((upload) => upload.id === id ? { ...upload, ...patch } : upload));
-    };
 
     try {
       while (uploadQueue.current.length > 0) {
         const job = uploadQueue.current.shift()!;
         updateUpload(job.id, { status: "uploading", progress: null });
         try {
-          await uploadDriveFile(job.id, job.file, job.folderId,
+          const transfer = uploadDriveFile(job.id, job.file, job.folderId,
             (progress) => updateUpload(job.id, { progress }));
+          activeUpload.current = { id: job.id, cancel: transfer.cancel };
+          await transfer.completion;
           updateUpload(job.id, { status: "done", progress: 100 });
           setUploadRevision((revision) => revision + 1);
         } catch (error) {
+          if (error instanceof DOMException && error.name === "AbortError") {
+            updateUpload(job.id, { status: "cancelled", progress: null });
+            continue;
+          }
           failedUploads.current.push(job);
           updateUpload(job.id, {
             status: "failed",
             error: error instanceof Error ? error.message : "Dosya yüklenemedi.",
           });
+        } finally {
+          activeUpload.current = null;
         }
       }
     } finally {
@@ -198,6 +207,17 @@ export default function DrivePage() {
     }))]);
     uploadQueue.current.push(...jobs);
     void processUploads();
+  };
+
+  const cancelUpload = (id: string) => {
+    if (activeUpload.current?.id === id) {
+      activeUpload.current.cancel();
+      return;
+    }
+    const index = uploadQueue.current.findIndex((job) => job.id === id);
+    if (index < 0) return;
+    uploadQueue.current.splice(index, 1);
+    updateUpload(id, { status: "cancelled", progress: null });
   };
 
   const retryFailedUploads = () => {
@@ -1045,8 +1065,8 @@ export default function DrivePage() {
 
           {/* Dosya / Klasör İçeriği */}
           <div className="flex-1 overflow-y-auto p-4 sm:p-6">
-            <DriveUploads uploads={uploads} onRetry={retryFailedUploads}
-              onClear={() => setUploads((previous) => previous.filter(({ status }) => status !== "done"))} />
+            <DriveUploads uploads={uploads} onRetry={retryFailedUploads} onCancel={cancelUpload}
+              onClear={() => setUploads((previous) => previous.filter(({ status }) => status !== "done" && status !== "cancelled"))} />
             {filteredFolders.length === 0 && filteredFiles.length === 0 ? (
               <div className="h-72 flex flex-col items-center justify-center text-center p-8 rounded-2xl border-2 border-dashed border-[#2d3748] bg-[#222933]/30 transition-colors">
                 <div className="w-16 h-16 rounded-2xl bg-[#181e24] border border-[#2d3748] flex items-center justify-center text-slate-400 mb-4 shadow-sm">
